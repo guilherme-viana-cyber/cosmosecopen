@@ -16,6 +16,7 @@ import { AUTH_ROUTE } from "@/lib/constants";
 
 // Lazy loaded pages
 
+const Landing = lazy(() => import("@/pages/Landing"));
 const ConhecaCosmoSec = lazy(() => import("@/pages/ConhecaCosmoSec"));
 const Gateway = lazy(() => import("@/pages/Gateway"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
@@ -110,7 +111,7 @@ const App = () => (
                 <FrameworkProvider>
                   <Suspense fallback={<PageLoader />}>
                     <Routes>
-                      <Route path="/" element={<Navigate to="/entrar" replace />} />
+                      <Route path="/" element={<Landing />} />
                       <Route path="/tour" element={<ConhecaCosmoSec />} />
                       <Route path={AUTH_ROUTE} element={<Gateway />} />
                       <Route path="/esqueci-senha" element={<ForgotPassword />} />

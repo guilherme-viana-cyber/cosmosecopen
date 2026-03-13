@@ -1,4 +1,3 @@
-import ExcelJS from 'exceljs';
 
 export interface ParsedQuestion {
   rowNumber: number;
@@ -337,6 +336,7 @@ export function downloadQuestionsTemplate() {
 
 // Convert Excel to CSV
 export async function parseExcelQuestionsToCSV(file: File): Promise<string> {
+  const ExcelJS = (await import('exceljs')).default;
   const buffer = await file.arrayBuffer();
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);

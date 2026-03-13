@@ -88,7 +88,7 @@ Gere um plano de ação estruturado para alcançar o nível de maturidade alvo.`
         'Authorization': `Bearer ${aiConfig.apiKey}`,
       },
       body: JSON.stringify({
-        model: 'google/gemini-3-flash-preview',
+        model: aiConfig.model,
         messages: [{ role: 'user', content: prompt }],
         tools,
         tool_choice: { type: "function", function: { name: "generate_action_plan" } },

@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react';
-import ExcelJS from 'exceljs';
 import { ControlInput } from './useCustomFrameworks';
 
 export type FieldMapping = Record<string, string | null>;
@@ -485,6 +484,7 @@ export function downloadTemplate() {
 
 // Convert Excel file to CSV string (client-side)
 export async function parseExcelToCSV(file: File): Promise<string> {
+  const ExcelJS = (await import('exceljs')).default;
   const buffer = await file.arrayBuffer();
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);

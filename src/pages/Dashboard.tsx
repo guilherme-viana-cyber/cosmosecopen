@@ -231,11 +231,13 @@ export default function Dashboard() {
   }, [assessments, controls, currentFramework]);
 
   // Define dashboard widgets for resizable grid
-  const dashboardWidgets: DashboardWidget[] = useMemo(() => [
+  // No useMemo: each widget component handles its own memoization internally;
+  // wrapping the array adds 8 dependencies and recreates it on any loading state change.
+  const dashboardWidgets: DashboardWidget[] = [
     {
       id: 'security-posture',
       component: (
-        <SecurityPostureScore 
+        <SecurityPostureScore
           assessments={assessments}
           risks={risks}
           controls={controls}
@@ -344,7 +346,7 @@ export default function Dashboard() {
       minW: 3,
       minH: 3,
     },
-  ], [controls, assessments, risks, actionPlans, evidences, isChartsLoading, risksLoading, assessmentsLoading, actionPlansLoading]);
+  ];
 
   // Check if user has no data at all (new user)
   const hasNoData = !isChartsLoading && assessments.length === 0 && risks.length === 0 && actionPlans.length === 0 && evidences.length === 0;

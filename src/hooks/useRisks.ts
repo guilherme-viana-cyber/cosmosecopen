@@ -54,55 +54,58 @@ export function useRisks(options?: { filterByFramework?: boolean }) {
     queryFn: async () => {
       if (!organization?.id) return [];
 
-      let query = supabase
-        .from('risks')
-        .select('*', { count: 'exact' })
-        .eq('organization_id', organization.id)
-        .order('created_at', { ascending: false });
+      // Fetch all risks using pagination to avoid the 1000-row default limit
+      let allData: any[] = [];
+      let from = 0;
+      const batchSize = 1000;
 
-      // Filter by framework if enabled and framework is selected
-      if (filterByFramework && currentFramework?.id) {
-        query = query.or(`framework_id.eq.${currentFramework.id},framework_id.is.null`);
+      while (true) {
+        let query = supabase
+          .from('risks')
+          .select('*')
+          .eq('organization_id', organization.id)
+          .order('created_at', { ascending: false })
+          .range(from, from + batchSize - 1);
+
+        if (filterByFramework && currentFramework?.id) {
+          query = query.or(`framework_id.eq.${currentFramework.id},framework_id.is.null`);
+        }
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        allData = allData.concat(data);
+        if (data.length < batchSize) break;
+        from += batchSize;
       }
 
-      const { data, error, count } = await query;
+      if (allData.length === 0) return [];
 
-      if (error) throw error;
-      
-      if (count && count > 1000) {
-        console.warn(`Organization has ${count} risks, but only 1000 were loaded.`);
-      }
-      
-      if (!data || data.length === 0) return [];
-      
-      const riskIds = data.map(r => r.id);
-      const ownerIds = data.map(r => r.owner_id).filter(Boolean) as string[];
-      
-      // Fetch controls count for each risk
-      const { data: controlsData } = await supabase
-        .from('risk_controls')
-        .select('risk_id')
-        .in('risk_id', riskIds);
-      
+      const riskIds = allData.map(r => r.id);
+      const ownerIds = allData.map(r => r.owner_id).filter(Boolean) as string[];
+
+      // Fetch controls count and owner profiles in parallel (2 queries instead of 3 sequential)
+      const [controlsResult, profilesResult] = await Promise.all([
+        supabase.from('risk_controls').select('risk_id').in('risk_id', riskIds),
+        ownerIds.length > 0
+          ? supabase.from('profiles').select('id, full_name, avatar_url').in('id', ownerIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+      ]);
+
+      if (controlsResult.error) throw controlsResult.error;
+
       const countsMap = new Map<string, number>();
-      controlsData?.forEach(rc => {
+      controlsResult.data?.forEach(rc => {
         countsMap.set(rc.risk_id, (countsMap.get(rc.risk_id) || 0) + 1);
       });
-      
-      // Fetch owner profiles
+
       const ownersMap = new Map<string, RiskOwner>();
-      if (ownerIds.length > 0) {
-        const { data: profilesData } = await supabase
-          .from('profiles')
-          .select('id, full_name, avatar_url')
-          .in('id', ownerIds);
-        
-        profilesData?.forEach(p => {
-          ownersMap.set(p.id, p);
-        });
-      }
-      
-      return data.map(risk => ({
+      profilesResult.data?.forEach(p => {
+        ownersMap.set(p.id, p);
+      });
+
+      return allData.map(risk => ({
         ...risk,
         controls_count: countsMap.get(risk.id) || 0,
         owner: risk.owner_id ? ownersMap.get(risk.owner_id) || null : null,

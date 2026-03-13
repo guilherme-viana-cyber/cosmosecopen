@@ -176,11 +176,15 @@ export function createLogger(prefix: string) {
 
 /**
  * Helper para obter URL base da IA (configurável).
+ * Configure via Supabase Secrets: AI_API_KEY, AI_BASE_URL, AI_MODEL (opcional).
+ * O modelo padrão é "google/gemini-2.5-flash" se AI_MODEL não estiver definido.
  */
-export function getAIConfig(): { baseUrl: string; apiKey: string } | null {
+export function getAIConfig(): { baseUrl: string; apiKey: string; model: string } | null {
   const apiKey = Deno.env.get("AI_API_KEY");
   const baseUrl = Deno.env.get("AI_BASE_URL");
-  
+
   if (!apiKey || !baseUrl) return null;
-  return { baseUrl, apiKey };
+
+  const model = Deno.env.get("AI_MODEL") || "google/gemini-2.5-flash";
+  return { baseUrl, apiKey, model };
 }

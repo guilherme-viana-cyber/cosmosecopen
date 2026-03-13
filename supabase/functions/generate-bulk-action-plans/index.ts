@@ -44,7 +44,7 @@ async function sleep(ms: number): Promise<void> {
 async function generatePlanForControl(
   control: ControlInput,
   framework: string,
-  aiConfig: { baseUrl: string; apiKey: string }
+  aiConfig: { baseUrl: string; apiKey: string; model: string }
 ): Promise<{ success: boolean; plan?: GeneratedPlan['plan']; error?: string }> {
   const gap = control.targetMaturity - control.currentMaturity;
 
@@ -73,7 +73,7 @@ Gere um plano de ação estruturado. Responda APENAS em formato JSON válido:
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${aiConfig.apiKey}` },
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
+          model: aiConfig.model,
           messages: [{ role: 'user', content: prompt }],
         }),
       });

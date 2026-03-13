@@ -33,7 +33,7 @@ Forneça:
       method: "POST",
       headers: { Authorization: `Bearer ${aiConfig.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: aiConfig.model,
         messages: [{ role: "user", content: prompt }],
         tools: [{
           type: "function",

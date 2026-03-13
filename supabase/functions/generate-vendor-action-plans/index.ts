@@ -22,7 +22,7 @@ async function generatePlanForRequirement(
   req: RequirementInput,
   vendorName: string,
   vendorCriticality: string,
-  aiConfig: { baseUrl: string; apiKey: string }
+  aiConfig: { baseUrl: string; apiKey: string; model: string }
 ): Promise<{ success: boolean; plan?: any; error?: string }> {
   const prompt = `Você é um especialista em GRC e gestão de fornecedores.
 
@@ -42,7 +42,7 @@ Gere um plano de ação para elevar o nível de conformidade. Inclua título, de
         method: "POST",
         headers: { Authorization: `Bearer ${aiConfig.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: aiConfig.model,
           messages: [{ role: "user", content: prompt }],
           tools: [{
             type: "function",
