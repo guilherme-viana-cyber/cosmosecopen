@@ -69,6 +69,42 @@ CREATE SCHEMA IF NOT EXISTS storage;
 -- Permissões nos schemas
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT ALL ON SCHEMA public TO supabase_admin;
+GRANT CREATE ON SCHEMA public TO supabase_auth_admin;
+
+-- supabase_auth_admin precisa ser dono do schema auth para criar as migrations do GoTrue
+ALTER SCHEMA auth OWNER TO supabase_auth_admin;
+GRANT ALL ON SCHEMA auth TO supabase_auth_admin;
+
+-- ═══════════════════════════════════════════════════════
+-- Correção de compatibilidade: GoTrue v2.170+ espera os
+-- enums factor_type e factor_status no schema auth, mas a
+-- imagem supabase/postgres:15.8.1.060 os cria em public.
+-- Recriamos no schema correto com ownership do auth admin.
+-- ═══════════════════════════════════════════════════════
+
+DO $$
+BEGIN
+  -- Criar auth.factor_type se não existir ainda
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_type t
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE t.typname = 'factor_type' AND n.nspname = 'auth'
+  ) THEN
+    CREATE TYPE auth.factor_type AS ENUM ('totp', 'webauthn');
+    ALTER TYPE auth.factor_type OWNER TO supabase_auth_admin;
+  END IF;
+
+  -- Criar auth.factor_status se não existir ainda
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_type t
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE t.typname = 'factor_status' AND n.nspname = 'auth'
+  ) THEN
+    CREATE TYPE auth.factor_status AS ENUM ('unverified', 'verified');
+    ALTER TYPE auth.factor_status OWNER TO supabase_auth_admin;
+  END IF;
+END
+$$;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO anon, authenticated, service_role;
